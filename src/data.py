@@ -34,7 +34,7 @@ def list_samples(root: Path) -> pd.DataFrame:
         class_dir = root / class_name
         if not class_dir.exists():
             continue
-        for image_path in sorted(class_dir.iterdir()):
+        for image_path in sorted(class_dir.iterdir(), key=lambda p: p.name):
             if image_path.suffix.lower() in IMG_EXTENSIONS:
                 rows.append({"path": str(image_path), "label": CLASS_TO_IDX[class_name]})
     return pd.DataFrame(rows)

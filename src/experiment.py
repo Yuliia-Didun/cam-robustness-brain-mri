@@ -8,7 +8,7 @@ from PIL import Image
 from pytorch_grad_cam import GradCAM, GradCAMPlusPlus, EigenCAM
 from pytorch_grad_cam.utils.model_targets import ClassifierOutputTarget
 
-from src.config import CLASS_NAMES, SEED
+from src.config import CLASS_NAMES, SEED, DATA_DIR
 from src.perturbations import (PERTURBATION_NAMES, PERTURBATION_LEVELS,
                                apply_perturbation, align_reference_heatmap)
 from src.stability import compute_stability
@@ -59,11 +59,12 @@ def run_experiment(model, df, eval_transform, out_csv, n_per_class=25, k=0.2,
     try:
         for i, row in sample.iterrows():
             path = str(row["path"])
-            if path in done:
+            rel = Path(path).relative_to(DATA_DIR).as_posix()
+            if rel in done:
                 continue
             true_idx = to_label_idx(row["label"])
             base = load_rgb_u8(path)
-            img_seed = zlib.crc32(path.encode()) % (2**31 - 10)
+            img_seed = zlib.crc32(rel.encode()) % (2**31 - 10)
 
             arrs = [base] + [apply_perturbation(base, p, li, seed=img_seed + li)
                              for p, li in conditions]
@@ -82,7 +83,7 @@ def run_experiment(model, df, eval_transform, out_csv, n_per_class=25, k=0.2,
                     raw = compute_stability(ref, maps[j], k, sign_invariant=False)
                     al = compute_stability(ref, maps[j], k, sign_invariant=True)
                     buf.append({
-                        "path": path, "image_idx": i,
+                        "path": rel, "image_idx": i,
                         "true_class": CLASS_NAMES[true_idx],
                         "pred_orig": CLASS_NAMES[target],
                         "conf_orig": float(probs[0, target]),
